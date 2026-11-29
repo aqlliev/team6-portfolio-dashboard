@@ -4,6 +4,7 @@
 // never during Next.js server rendering.
 import { useEffect, useRef } from 'react';
 import { GREY, INK, INK_SOFT, RULE } from '@/lib/theme';
+import { loadPlotly } from '@/lib/plotly';
 
 // Plotly cannot read CSS variables, so we ask the page which font family next/font created.
 function cssFont(name, fallback) {
@@ -41,9 +42,8 @@ export default function Plot({ data, layout = {}, height = 380, label }) {
 
   useEffect(() => {
     let cancelled = false;
-    import('plotly.js-dist-min').then((mod) => {
+    loadPlotly().then((Plotly) => {
       if (cancelled || !ref.current) return;
-      const Plotly = mod.default || mod;
       // Plotly.react redraws efficiently when data changes.
       Plotly.react(ref.current, data, merge(baseLayout(), layout), { displayModeBar: false, responsive: true });
     });
@@ -53,11 +53,12 @@ export default function Plot({ data, layout = {}, height = 380, label }) {
   // Free Plotly's memory when the chart is removed from the page.
   useEffect(() => {
     const el = ref.current;
-    return () => { import('plotly.js-dist-min').then((mod) => (mod.default || mod).purge(el)); };
+    return () => { loadPlotly().then((Plotly) => Plotly.purge(el)); };
   }, []);
 
   // role="img" + aria-label gives screen-reader users a one-line description of the chart.
-  return <div ref={ref} role="img" aria-label={label} style={{ width: '100%', height }} />;
+  // The fixed height reserves the space while the library loads, so the page does not jump.
+  return <div ref={ref} role="img" aria-label={label} className="plot-box" style={{ width: '100%', height }} />;
 }
 
 export { INK };

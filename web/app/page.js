@@ -1,11 +1,14 @@
 'use client';
 // The dashboard page. Flow:
-//   1. On load, GET /api/meta to learn which stocks and dates exist (retry every 3 s if the API is not up yet).
+//   1. On load, show the DEFAULT analysis at once from /default-analysis.json, a small file that ships
+//      with the website (made by scripts/export_default.py with the same Python code as the API).
+//      At the same time: start downloading the chart library, and wake the API (free servers sleep).
 //   2. Whenever the user changes an input, wait 300 ms (so dragging a slider does not send
 //      dozens of requests), then POST the choices to /api/analyze.
 //   3. Store the JSON answer in `result`; React redraws the hero, scorecard and charts from it.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { analyze, downloadCsv, getMeta } from '@/lib/api';
+import { loadPlotly } from '@/lib/plotly';
 import { palette } from '@/lib/theme';
 import { longDate } from '@/lib/format';
 import Sidebar, { equalWeights } from '@/components/Sidebar';
@@ -42,40 +45,79 @@ export default function Dashboard() {
   };
   const pal = useMemo(() => palette(convention), [convention]);
 
-  // 1. Load metadata once. If the API is not up yet, try again every 3 seconds.
+  const [apiAwake, setApiAwake] = useState(false);
+  // True while `result` already matches `choices` (the pre-made default), so we skip one API call.
+  const resultIsCurrent = useRef(false);
+  const defaultShown = useRef(false);   // the instant default view is on screen
+
+  // 1. Show the default view instantly, start the chart library, and wake the API in the background.
   useEffect(() => {
-    let timer;
     let stopped = false;
-    const load = () => getMeta()
-      .then((m) => {
+    let timer;
+    loadPlotly();   // start the 1.4 MB download now, not after the data arrives
+
+    const defaultLoad = fetch('/default-analysis.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
         if (stopped) return;
+        resultIsCurrent.current = true;
+        defaultShown.current = true;
+        setError('');
+        setMeta(d.meta);
+        setChoices(d.choices);
+        setResult(d.analysis);
+      })
+      .catch(() => {});   // no file (e.g. local development): the API call below fills the page instead
+
+    // Wake the API. Only if the default file was missing do we use its answer to set up the page,
+    // and we wait for the file first, so the two never race each other.
+    const wake = () => getMeta()
+      .then((m) => defaultLoad.then(() => {
+        if (stopped) return;
+        setApiAwake(true);
+        if (defaultShown.current) return;
         setError('');
         setMeta(m);
         const stocks = m.stocks.map((s) => s.ticker);
         setChoices({ stocks, weights: equalWeights(stocks), start: m.min_date, end: m.max_date,
                      benchmark: m.benchmarks[0].ticker, amount: m.default_amount, rf: m.default_rf });
-      })
+      }))
       .catch(() => {
         if (stopped) return;
-        setError('Waiting for the API… (is the FastAPI server running on port 8000? see README). Retrying every 3 seconds.');
-        timer = setTimeout(load, 3000);
+        // With the default view on screen there is nothing to complain about yet; keep retrying quietly.
+        if (!defaultShown.current) setError('Waiting for the API… (is the FastAPI server running on port 8000? see README). Retrying every 3 seconds.');
+        timer = setTimeout(wake, 3000);
       });
-    load();
+    wake();
     return () => { stopped = true; clearTimeout(timer); };
   }, []);
 
   // 2. Re-analyse 300 ms after the last change.
   useEffect(() => {
     if (!choices) return;
+    if (resultIsCurrent.current) { resultIsCurrent.current = false; return; }   // default view is already on screen
     if (choices.stocks.length < 2) { setResult(null); setError('Pick at least two stocks on the left.'); return; }
     let cancelled = false;
-    const timer = setTimeout(() => {
+    let timer;
+    const run = () => {
       setLoading(true);
       analyze(choices)
-        .then((r) => { if (!cancelled) { setResult(r); setError(''); } })
-        .catch((e) => !cancelled && setError(e.message))
-        .finally(() => !cancelled && setLoading(false));
-    }, 300);
+        .then((r) => { setApiAwake(true); if (!cancelled) { setResult(r); setError(''); setLoading(false); } })
+        .catch((e) => {
+          if (cancelled) return;
+          if (e instanceof TypeError) {
+            // Network problem (server asleep or unreachable): keep the last results on screen,
+            // explain in plain words, and try again by itself.
+            setApiAwake(false);
+            setError('Can’t reach the calculation server right now. The numbers below are from your previous choices; retrying every 5 seconds…');
+            timer = setTimeout(run, 5000);
+          } else {
+            setError(e.message);   // a real message from the API, e.g. "Pick at least two stocks."
+            setLoading(false);
+          }
+        });
+    };
+    timer = setTimeout(run, 300);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [choices]);
 
@@ -119,7 +161,13 @@ export default function Dashboard() {
 
           <main className={loading ? 'is-loading' : ''} aria-busy={loading}>
             {error && <div className="alert" role="alert">{error}</div>}
-            {result && !error && (
+            {loading && !apiAwake && !error && (
+              <div className="alert" role="status">
+                Waking up the free calculation server… your first change can take up to a minute. Later changes are instant.
+              </div>
+            )}
+            {/* Keep showing the last results even when a message is shown above them */}
+            {result && (
               <>
                 <Hero s={result.summary} growth={result.growth} pal={pal} />
                 <Scorecard s={result.summary} pal={pal} />

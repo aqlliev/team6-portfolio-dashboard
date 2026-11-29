@@ -6,8 +6,12 @@
 
 **Live website:** https://team6-portfolio-dashboard.vercel.app
 **Live API (used by the website):** https://team6-portfolio-api.onrender.com/docs
-The API runs on Render's free plan, which sleeps when unused: the first visit after a quiet period
-can take about a minute (the page shows "Waiting for the API…" and retries by itself).
+The API runs on Render's free plan, which sleeps when unused. The website still opens instantly:
+it ships the default analysis as `web/public/default-analysis.json` (made by
+`python scripts/export_default.py` with the same Python code as the API) and wakes the API in the
+background. Only the first *change* after a quiet period can take up to a minute.
+**After changing the data or the calculations, re-run `python scripts/export_default.py` and commit
+the file**, or the first view will show old numbers.
 
 ## Business question
 A client, a Korean retail investor with **₩100,000,000** to invest, wants to know how a mix of

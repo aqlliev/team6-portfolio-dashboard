@@ -167,8 +167,10 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .hero-number { font-family: var(--serif); font-size: clamp(56px, 7vw, 100px); line-height: 1; margin: 8px 0 10px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .hero-sub { display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline; font-family: var(--mono); font-size: 13.5px; color: var(--on-brand-mute); }
 .hero-sub b { color: var(--accent); font-size: 15px; font-weight: 500; }
-.hero-spark { margin-top: 8px; }
-.hero-verdict { padding: 24px 26px; border-left: 1px solid var(--brand); color: var(--ink); display: flex; flex-direction: column; justify-content: center; background: var(--paper); }
+.hero-spark { display: block; width: 100%; height: 80px; margin-top: 8px; overflow: visible; }
+/* Space reserved for each chart while the chart library loads: a calm paper-coloured block. */
+.plot-box:empty { background: linear-gradient(90deg, var(--paper-2), var(--paper), var(--paper-2)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }.hero-verdict { padding: 24px 26px; border-left: 1px solid var(--brand); color: var(--ink); display: flex; flex-direction: column; justify-content: center; background: var(--paper); }
 .verdict-line { font-family: var(--serif); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.15; margin: 10px 0 16px; }
 .verdict-facts { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
 .verdict-facts li { padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }

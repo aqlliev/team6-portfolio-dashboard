@@ -51,9 +51,13 @@ app.add_middleware(
 
 
 # ====================================================================== helpers
-def to_list(series):
-    """pandas Series -> plain list for JSON. NaN (e.g. first 59 days of rolling volatility) -> None."""
-    return [None if pd.isna(v) else float(v) for v in series]
+def to_list(series, digits=5):
+    """pandas Series -> plain list for JSON. NaN (e.g. first 59 days of rolling volatility) -> None.
+
+    Numbers are rounded so the phone downloads less: 5 decimals for returns/percentages
+    (0.00001 = 0.001%), and digits=0 for won amounts (no one needs fractions of a won).
+    """
+    return [None if pd.isna(v) else round(float(v), digits) for v in series]
 
 
 def to_dates(index):
@@ -156,12 +160,12 @@ def analyze(req: AnalyzeRequest):
         'beat_benchmark': bool(p_final >= b_final),
     }
 
-    # ---------------- growth of the invested amount (Growth tab)
+    # ---------------- growth of the invested amount (Growth tab + hero line)
+    # Only the portfolio and the benchmark: the page shows single stocks in "Stock by stock" instead.
     growth = {
         'dates': to_dates(returns.index),
-        'portfolio': to_list(amount * (1 + pf.cumulative_returns(port))),
-        'benchmark': to_list(amount * (1 + pf.cumulative_returns(bench))),
-        'stocks': {t: to_list(amount * (1 + pf.cumulative_returns(returns[t]))) for t in stocks},
+        'portfolio': to_list(amount * (1 + pf.cumulative_returns(port)), digits=0),
+        'benchmark': to_list(amount * (1 + pf.cumulative_returns(bench)), digits=0),
     }
 
     # ---------------- drawdown + 60-day rolling volatility (Ups & downs tab)
@@ -217,8 +221,8 @@ def price_with_moving_averages(ticker: str, start: str, end: str):
         raise HTTPException(404, f'Unknown ticker {ticker}.')
     window = prices.loc[start:end, ticker]
     return {'ticker': ticker, 'name': NAMES[ticker], 'dates': to_dates(window.index),
-            'price': to_list(window), 'ma50': to_list(window.rolling(50).mean()),
-            'ma200': to_list(window.rolling(200).mean())}
+            'price': to_list(window, 2), 'ma50': to_list(window.rolling(50).mean(), 2),
+            'ma200': to_list(window.rolling(200).mean(), 2)}
 
 
 @app.post('/api/download')

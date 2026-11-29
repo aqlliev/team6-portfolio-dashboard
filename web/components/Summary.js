@@ -2,7 +2,6 @@
 // The yellow hero (answer first) and the scorecard table, filled with numbers from /api/analyze.
 // No finance maths here: the API already calculated every number, label and the verdict sentence.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Plot from './Plot';
 import useCountUp from '@/lib/useCountUp';
 import { longDate, monthYear, pct, signedPct, wonShort } from '@/lib/format';
 
@@ -15,16 +14,8 @@ export function Hero({ s, growth, pal }) {
   const shownReturn = useCountUp(p.total_return);
 
   // A small line of the portfolio's value, drawn in gold on the evergreen block.
-  const spark = useMemo(() => [{
-    x: growth.dates, y: growth.portfolio, type: 'scatter', mode: 'lines',
-    line: { color: pal.accent, width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(212,168,75,0.12)',
-    hovertemplate: '%{x|%d %b %Y}<br>₩%{y:,.0f}<extra></extra>',
-  }], [growth, pal]);
-  const sparkLayout = useMemo(() => ({
-    margin: { l: 0, r: 0, t: 4, b: 0 }, showlegend: false,
-    xaxis: { visible: false, showline: false }, yaxis: { visible: false, showgrid: false },
-    hoverlabel: { bgcolor: pal.paper, bordercolor: pal.accent, font: { color: pal.ink } },
-  }), [pal]);
+  // Plain SVG (not Plotly) so the hero appears instantly, before the chart library has loaded.
+  const spark = useMemo(() => sparkPaths(growth.portfolio, 600, 80), [growth]);
 
   return (
     <section className="hero reveal" aria-label="Summary">
@@ -37,7 +28,12 @@ export function Hero({ s, growth, pal }) {
           <span>≈ {pct(p.cagr, 1)} a year</span>
           <span>{longDate(s.start)} → {longDate(s.end)}</span>
         </div>
-        <div className="hero-spark"><Plot data={spark} layout={sparkLayout} height={80} label="Portfolio value over time" /></div>
+        <svg className="hero-spark" viewBox="0 0 600 80" preserveAspectRatio="none" role="img"
+             aria-label={`Portfolio value over time, from ${s.amount_text} to ${p.final_text}`}>
+          <path d={spark.area} fill={pal.accent} fillOpacity="0.14" />
+          <path className="js-line" d={spark.line} fill="none" stroke={pal.accent} strokeWidth="2"
+                vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
       </div>
 
       <div className="hero-verdict">
@@ -54,6 +50,20 @@ export function Hero({ s, growth, pal }) {
       </div>
     </section>
   );
+}
+
+// Turn a list of values into SVG path strings (a line and the filled area under it).
+// About 240 points is plenty for a line 600 px wide, so we keep every n-th value.
+function sparkPaths(values, width, height) {
+  const step = Math.max(1, Math.floor(values.length / 240));
+  const pts = values.filter((v, i) => v != null && (i % step === 0 || i === values.length - 1));
+  const min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
+  const xy = pts.map((v, i) => [
+    (i / (pts.length - 1)) * width,
+    height - 4 - ((v - min) / span) * (height - 8),          // 4 px padding top and bottom
+  ]);
+  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+  return { line, area: `${line}L${width},${height}L0,${height}Z` };
 }
 
 // ---------------------------------------------------------------- scorecard
