@@ -4,6 +4,11 @@
 
 > Educational analysis only, not investment advice.
 
+**Live website:** https://team6-portfolio-dashboard.vercel.app
+**Live API (used by the website):** https://team6-portfolio-api.onrender.com/docs
+The API runs on Render's free plan, which sleeps when unused: the first visit after a quiet period
+can take about a minute (the page shows "Waiting for the API…" and retries by itself).
+
 ## Business question
 A client, a Korean retail investor with **₩100,000,000** to invest, wants to know how a mix of
 Korean and US stocks would have performed over the last 5 years (Nov 2021 – Nov 2026) compared
