@@ -1,0 +1,12 @@
+Ticker,Name,Sector,Country,Type,LocalBenchmark
+005930.KS,Samsung Electronics,Technology,KR,Stock,^KS11
+000660.KS,SK Hynix,Technology,KR,Stock,^KS11
+105560.KS,KB Financial Group,Banking,KR,Stock,^KS11
+005380.KS,Hyundai Motor,Consumer / Autos,KR,Stock,^KS11
+AAPL,Apple,Technology,US,Stock,^GSPC
+MSFT,Microsoft,Technology,US,Stock,^GSPC
+JPM,JPMorgan Chase,Banking,US,Stock,^GSPC
+KO,Coca-Cola,Consumer goods,US,Stock,^GSPC
+^KS11,KOSPI,Benchmark,KR,Index,
+^GSPC,S&P 500,Benchmark,US,Index,
+^IRX,13-week US T-bill yield,Risk-free rate,US,Rate,

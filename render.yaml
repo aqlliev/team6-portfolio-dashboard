@@ -1,0 +1,17 @@
+# Render "Blueprint": tells Render how to run our FastAPI backend.
+# On render.com: New → Blueprint → pick this GitHub repo, and Render reads this file.
+services:
+  - type: web
+    name: team6-portfolio-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r api/requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/meta
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # The website's address (from Vercel), so the API accepts its requests (CORS).
+      # Left blank here; fill it in on Render once the website is live.
+      - key: ALLOWED_ORIGINS
+        sync: false

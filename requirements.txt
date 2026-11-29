@@ -1,0 +1,15 @@
+pandas>=2.2
+numpy>=1.26
+yfinance>=0.2.50
+matplotlib>=3.8
+seaborn>=0.13
+plotly>=5.20
+scikit-learn>=1.4
+scipy>=1.12
+dash>=3.0
+dash-bootstrap-components>=2.0
+gunicorn>=22.0
+fastapi>=0.115
+uvicorn[standard]>=0.30
+nbformat>=5.9
+jupyter

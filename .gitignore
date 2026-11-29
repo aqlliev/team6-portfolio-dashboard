@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+.DS_Store
+node_modules/
+.next/
+.next-check/
+web/.env.local
+
+# Local tool settings (Claude Code launch config)
+.claude/
+
+# Course handbook: the professor's material, not ours to publish
+Handbook-*.pdf

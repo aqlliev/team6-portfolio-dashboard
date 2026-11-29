@@ -1,0 +1,7 @@
+# Only what the API needs, so the online server installs quickly.
+# (The full requirements.txt in the repo root also has Jupyter, matplotlib, scikit-learn, Dash, ...)
+pandas>=2.2
+numpy>=1.26
+scipy>=1.12
+fastapi>=0.115
+uvicorn[standard]>=0.30
