@@ -10,11 +10,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { analyze, downloadCsv, getMeta } from '@/lib/api';
 import { loadPlotly } from '@/lib/plotly';
 import { palette } from '@/lib/theme';
-import { longDate } from '@/lib/format';
 import Sidebar, { equalWeights } from '@/components/Sidebar';
+import { HowItWorks, LuckChapter, Opening, ProofChapter, ResultChapter, RiskChapter, WhyChapter } from '@/components/Story';
 import { Hero, Scorecard } from '@/components/Summary';
 import { BetaChart, CorrelationChart, GrowthChart, MovingAverageChart, RiskCharts, ScatterChart } from '@/components/Charts';
 import Glossary from '@/components/Glossary';
+
+const CHAPTERS = [
+  ['how', 'How'],
+  ['result', 'Result'],
+  ['risk', 'Risk'],
+  ['why', 'Why'],
+  ['luck', 'Luck?'],
+  ['proof', 'Proof'],
+  ['try', 'Try it'],
+];
 
 const SECTIONS = [
   ['growth', '01', 'Growth'],
@@ -46,6 +56,8 @@ export default function Dashboard() {
   const pal = useMemo(() => palette(convention), [convention]);
 
   const [apiAwake, setApiAwake] = useState(false);
+  const [story, setStory] = useState(null);         // facts for the story chapters (/story.json)
+  const [baseline, setBaseline] = useState(null);   // the default analysis, kept fixed for the story charts
   // True while `result` already matches `choices` (the pre-made default), so we skip one API call.
   const resultIsCurrent = useRef(false);
   const defaultShown = useRef(false);   // the instant default view is on screen
@@ -66,7 +78,13 @@ export default function Dashboard() {
         setMeta(d.meta);
         setChoices(d.choices);
         setResult(d.analysis);
+        setBaseline(d.analysis);
       })
+      .catch(() => {});
+
+    fetch('/story.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((s) => { if (!stopped) setStory(s); })
       .catch(() => {});   // no file (e.g. local development): the API call below fills the page instead
 
     // Wake the API. Only if the default file was missing do we use its answer to set up the page,
@@ -128,30 +146,49 @@ export default function Dashboard() {
     try { await downloadCsv(choices); } catch (e) { setError(e.message); } finally { setDownloading(false); }
   };
 
+  const toTry = () => document.getElementById('try')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   return (
     <div className="page" data-convention={convention}>
-      <header className="masthead">
-        <div className="mast-center">
-          <h1 className="mast-title">The Portfolio <em>Ledger</em></h1>
-          <div className="mast-tag">
-            How would {meta ? `₩${(choices?.amount ?? meta.default_amount).toLocaleString('en-US')}` : 'your money'} in Korean &amp; US stocks have done
-            {meta ? ` from ${longDate(meta.min_date)} to ${longDate(meta.max_date)}` : ''}?
-          </div>
+      {/* Thin sticky bar: what this is, where you are, and the colour switch */}
+      <nav className="topbar" aria-label="Chapters">
+        <a className="brand" href="#question">Team 6 · <b>5-Year Portfolio Test</b></a>
+        <div className="chapter-links">
+          {CHAPTERS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
         </div>
-        <div className="mast-right">
-          <div className="toggle" role="group" aria-label="Colour for rises and falls">
-            <button type="button" aria-pressed={convention === 'kr'} className={convention === 'kr' ? 'active' : ''}
-                    onClick={() => switchConvention('kr')} title={palette('kr').label}>
-              <i style={{ background: palette('kr').up }} />KR
-            </button>
-            <button type="button" aria-pressed={convention === 'west'} className={convention === 'west' ? 'active' : ''}
-                    onClick={() => switchConvention('west')} title={palette('west').label}>
-              <i style={{ background: palette('west').up }} />Western
-            </button>
-          </div>
-          <div className="muted small">Educational analysis · not investment advice</div>
+        <div className="toggle" role="group" aria-label="Colour for rises and falls">
+          <button type="button" aria-pressed={convention === 'kr'} className={convention === 'kr' ? 'active' : ''}
+                  onClick={() => switchConvention('kr')} title={palette('kr').label}>
+            <i style={{ background: palette('kr').up }} />KR
+          </button>
+          <button type="button" aria-pressed={convention === 'west'} className={convention === 'west' ? 'active' : ''}
+                  onClick={() => switchConvention('west')} title={palette('west').label}>
+            <i style={{ background: palette('west').up }} />Western
+          </button>
         </div>
-      </header>
+      </nav>
+
+      {/* The story always uses the fixed default analysis, so it never changes while you play with the calculator */}
+      {story && baseline ? (
+        <article className="story">
+          <Opening story={story} onTry={toTry} />
+          <HowItWorks story={story} />
+          <ResultChapter story={story} growth={baseline.growth} pal={pal} />
+          <RiskChapter story={story} risk={baseline.risk} growth={baseline.growth} pal={pal} />
+          <WhyChapter story={story} pal={pal} />
+          <LuckChapter story={story} pal={pal} />
+          <ProofChapter story={story} />
+        </article>
+      ) : (
+        <div className="muted pad">Loading the story…</div>
+      )}
+
+      <section id="try" className="try" aria-labelledby="try-title">
+        <div className="try-head">
+          <div className="chapter-kicker"><span>07</span>Your turn</div>
+          <h2 id="try-title" className="chapter-message">Build your own mix and see how it would have done.</h2>
+          <p className="chapter-detail">Pick stocks, set how much goes into each, change the dates. The verdict, the scorecard and the charts recalculate with the same code as above.</p>
+        </div>
 
       {!meta || !choices ? (
         error ? <div className="alert">{error}</div> : <div className="muted pad">Loading…</div>
@@ -198,6 +235,7 @@ export default function Dashboard() {
           </main>
         </div>
       )}
+      </section>
 
       <footer className="colophon">
         Python Panthers · Team 6 · Prices from Yahoo Finance, calculated with our own Python code. Past results do not predict the future.

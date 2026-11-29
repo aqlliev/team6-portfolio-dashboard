@@ -9,8 +9,8 @@ const sans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], 
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono' });
 
 export const metadata = {
-  title: 'The Portfolio Ledger · Team 6',
-  description: 'How would a mix of Korean and US stocks have done over the last 5 years?',
+  title: '5-Year Portfolio Test · Team 6',
+  description: 'Would ₩100M in 8 well-known Korean and US stocks have beaten the Korean stock market over five years? A data story with real prices.',
 };
 
 export default function RootLayout({ children }) {
