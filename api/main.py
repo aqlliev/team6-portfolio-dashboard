@@ -34,14 +34,17 @@ DEFAULT_RF = round(float(prices['^IRX'].mean()), 2)   # ^IRX is already in perce
 
 app = FastAPI(title='Portfolio API', description='Team 6 portfolio analytics, used by the Next.js dashboard.')
 
-# The browser runs the front end on port 3000 and calls this API on port 8000. Browsers block calls
-# between different addresses unless the API allows it (CORS), so we allow the local Next.js dev server
-# plus any deployed front-end address listed in the ALLOWED_ORIGINS environment variable
-# (comma-separated, e.g. ALLOWED_ORIGINS=https://team6-portfolio.vercel.app).
+# The website and this API live at different addresses. Browsers block calls between different
+# addresses unless the API allows it (CORS). We allow:
+#   - the local Next.js dev server (localhost:3000),
+#   - our website on Vercel: any https://<something>.vercel.app address (production and preview links),
+#   - any extra address listed in the ALLOWED_ORIGINS environment variable (comma-separated).
+# This is safe here because the API only serves public, read-only data: no logins, cookies or user data.
 EXTRA_ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOWED_ORIGINS', '').split(',') if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=['http://localhost:3000', 'http://127.0.0.1:3000', *EXTRA_ORIGINS],
+    allow_origin_regex=r'https://[a-z0-9-]+\.vercel\.app',
     allow_methods=['*'],
     allow_headers=['*'],
 )
